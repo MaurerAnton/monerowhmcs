@@ -32,12 +32,17 @@ $system_url = rtrim(\App::getSystemURL(), '/');  // Strips default trailing / if
 $monero_daemon = new Monero_rpc($link);
 
 $message = "Waiting for your payment.";
-$_POST  = filter_input_array(INPUT_POST, FILTER_SANITIZE_STRING);
-$currency = stripslashes($_POST['currency']);
-$amount_xmr = stripslashes($_POST['amount_xmr']);
-$amount = stripslashes($_POST['amount']);
+$_POST  = filter_input_array(INPUT_POST, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+$currency = stripslashes($_POST['currency'] ?? '');
+$amount_xmr = stripslashes($_POST['amount_xmr'] ?? '');
+$amount = stripslashes($_POST['amount'] ?? '');
 $payment_id = monero_payment_id();
-$invoice_id = stripslashes($_POST['invoice_id']);
+$invoice_id = stripslashes($_POST['invoice_id'] ?? '');
+
+$token = $_POST['_token'] ?? '';
+if (!check_token($token)) {
+    die("CSRF validation failed");
+}
 $array_integrated_address = $monero_daemon->make_integrated_address($payment_id);
 $address = $array_integrated_address['integrated_address'];
 $uri  =  "monero:$address?amount=$amount_xmr";

@@ -22,13 +22,24 @@ class Monero_rpc
 
     public function __construct($pUrl, $pUser = null, $pPass = null)
     {
-        $gatewayx = getGatewayVariables("monero");
-        $host = $gatewayx['daemon_host'] ?? '127.0.0.1';
-        $port = $gatewayx['daemon_port'] ?? '18083';
+        // Use constructor params if provided, otherwise fall back to WHMCS gateway config
+        if ($pUrl && filter_var($pUrl, FILTER_VALIDATE_URL)) {
+            $this->url = $pUrl;
+        } else {
+            $gatewayx = getGatewayVariables("monero");
+            $host = $gatewayx['daemon_host'] ?? '127.0.0.1';
+            $port = $gatewayx['daemon_port'] ?? '18083';
+            $this->url = "http://{$host}:{$port}/json_rpc";
+        }
 
-        $this->url      = "http://{$host}:{$port}/json_rpc";
-        $this->username = $gatewayx['daemon_user'] ?? '';
-        $this->password = $gatewayx['daemon_pass'] ?? '';
+        if ($pUser !== null && $pPass !== null) {
+            $this->username = $pUser;
+            $this->password = $pPass;
+        } else {
+            $gatewayx = getGatewayVariables("monero");
+            $this->username = $gatewayx['daemon_user'] ?? '';
+            $this->password = $gatewayx['daemon_pass'] ?? '';
+        }
 
         $this->validate(!extension_loaded('curl'), 'The curl extension must be loaded!');
         $this->validate(!extension_loaded('json'), 'The json extension must be loaded!');

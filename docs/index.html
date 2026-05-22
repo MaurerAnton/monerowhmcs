@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Monero Payment Gateway for WHMCS v2.0.0 — Documentation</title>
+<style>
+  :root {
+    --monero-orange: #f60;
+    --monero-dark: #4c4c4c;
+    --bg: #fff;
+    --sidebar-bg: #1a1a2e;
+    --sidebar-text: #ccc;
+    --sidebar-hover: #f60;
+    --code-bg: #f4f4f4;
+    --border: #e0e0e0;
+    --text: #333;
+    --heading: #1a1a2e;
+    --accent: #f60;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; color: var(--text); line-height: 1.7; display: flex; min-height: 100vh; }
+  
+  /* Sidebar */
+  nav { width: 280px; min-width: 280px; background: var(--sidebar-bg); color: var(--sidebar-text); padding: 2rem 1.5rem; position: fixed; top: 0; left: 0; bottom: 0; overflow-y: auto; z-index: 100; }
+  nav h2 { color: var(--monero-orange); font-size: 1.1rem; margin-bottom: 1.5rem; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 0.75rem; }
+  nav a { color: var(--sidebar-text); text-decoration: none; display: block; padding: 0.35rem 0; font-size: 0.875rem; transition: color 0.15s; }
+  nav a:hover, nav a.active { color: var(--sidebar-hover); }
+  nav .section { margin-top: 1rem; }
+  nav .section-title { color: #888; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 1px; margin: 1.2rem 0 0.5rem; }
+  nav .badge { display: inline-block; background: var(--monero-orange); color: #fff; font-size: 0.65rem; padding: 0.1rem 0.4rem; border-radius: 3px; margin-left: 0.3rem; vertical-align: middle; }
+  
+  /* Main content */
+  main { margin-left: 280px; flex: 1; max-width: 900px; padding: 3rem 3rem 5rem; }
+  h1 { font-size: 2rem; color: var(--heading); margin-bottom: 0.5rem; }
+  h1 .version { font-size: 0.9rem; color: #999; font-weight: normal; }
+  h2 { font-size: 1.5rem; color: var(--heading); margin: 2.5rem 0 0.75rem; padding-top: 1rem; border-bottom: 2px solid var(--border); padding-bottom: 0.5rem; }
+  h3 { font-size: 1.15rem; color: var(--heading); margin: 1.5rem 0 0.5rem; }
+  h4 { font-size: 1rem; color: var(--heading); margin: 1rem 0 0.3rem; }
+  p { margin: 0.6rem 0; }
+  ul, ol { margin: 0.5rem 0 0.5rem 1.5rem; }
+  li { margin: 0.25rem 0; }
+  a { color: var(--accent); }
+  
+  /* Code */
+  code { background: var(--code-bg); padding: 0.15rem 0.35rem; border-radius: 3px; font-size: 0.875em; font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace; }
+  pre { background: #2d2d2d; color: #f8f8f2; padding: 1rem 1.25rem; border-radius: 6px; overflow-x: auto; margin: 0.75rem 0; font-size: 0.82rem; line-height: 1.55; }
+  pre code { background: none; padding: 0; color: inherit; }
+  
+  /* Tables */
+  table { border-collapse: collapse; width: 100%; margin: 1rem 0; font-size: 0.9rem; }
+  th, td { border: 1px solid var(--border); padding: 0.5rem 0.75rem; text-align: left; }
+  th { background: #f8f8f8; font-weight: 600; }
+  tr:nth-child(even) { background: #fafafa; }
+  
+  /* Alerts */
+  .alert { border-left: 4px solid var(--accent); background: #fff8f0; padding: 0.75rem 1rem; margin: 1rem 0; border-radius: 0 4px 4px 0; }
+  .alert strong { color: var(--accent); }
+  
+  /* Header meta */
+  .meta { color: #888; font-size: 0.85rem; margin-bottom: 2rem; }
+  .meta a { color: var(--accent); }
+  
+  /* Back to top */
+  .top { position: fixed; bottom: 2rem; right: 2rem; background: var(--monero-orange); color: #fff; border: none; border-radius: 50%; width: 40px; height: 40px; cursor: pointer; font-size: 1.2rem; display: none; z-index: 200; }
+  
+  /* Mobile */
+  @media (max-width: 768px) {
+    nav { display: none; }
+    main { margin-left: 0; padding: 1.5rem; }
+    .top { display: block; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <h2>Monero WHMCS<br>v2.0.0</h2>
+  <a href="https://github.com/MaurerAnton/monerowhmcs" target="_blank">GitHub Repository <span style="font-size:0.7rem">↗</span></a>
+  <a href="https://bounties.monero.social/posts/158" target="_blank">Bounty #158 <span style="font-size:0.7rem">↗</span></a>
+
+  <div class="section-title">Overview</div>
+  <a href="#what-this-is">What This Is</a>
+  <a href="#what-changed">What Changed in v2.0.0</a>
+  <a href="#requirements">Requirements</a>
+
+  <div class="section-title">Getting Started</div>
+  <a href="#architecture">Architecture Overview</a>
+  <a href="#file-manifest">File Manifest</a>
+  <a href="#installation">Installation</a>
+  <a href="#configuration">Configuration</a>
+  <a href="#payment-flow">Payment Flow</a>
+
+  <div class="section-title">API Reference</div>
+  <a href="#api-library">library.php</a>
+  <a href="#api-monero">monero.php</a>
+  <a href="#api-verify">verify.php</a>
+  <a href="#api-invoice">createinvoice.php</a>
+
+  <div class="section-title">Addons & Security</div>
+  <a href="#monero-enabler">Monero Enabler Addon</a>
+  <a href="#security-model">Security Model</a>
+  <a href="#confirmation-logic">Confirmation Logic</a>
+  <a href="#price-feed">Price Feed</a>
+
+  <div class="section-title">Operations</div>
+  <a href="#troubleshooting">Troubleshooting</a>
+  <a href="#upgrading">Upgrading from v1.x</a>
+  <a href="#license">License</a>
+</nav>
+
+<main>
+
+<h1>Monero Payment Gateway for WHMCS <span class="version">v2.0.0</span></h1>
+<p class="meta">
+  Bounty #158 &mdash; <a href="https://bounties.monero.social/posts/158">bounties.monero.social/posts/158</a> &middot;
+  Repository &mdash; <a href="https://github.com/MaurerAnton/monerowhmcs">github.com/MaurerAnton/monerowhmcs</a> &middot;
+  Upstream &mdash; <a href="https://github.com/monero-integrations/monerowhmcs">monero-integrations/monerowhmcs</a>
+</p>
+
+<div class="alert">
+  <strong>Self-hosted.</strong> No third-party payment processor. No API key dependency. No KYC. You retain full custody of all funds.
+</div>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="what-this-is">What This Is</h2>
+<p>A WHMCS payment gateway module that lets your customers pay invoices with Monero (XMR). When a customer reaches checkout:</p>
+<ol>
+  <li>The invoice total is converted from fiat to XMR at live market rates</li>
+  <li>The customer sees a Monero payment page with an integrated address, QR code, and copy-to-clipboard buttons</li>
+  <li>The page polls your self-hosted <code>monero-wallet-rpc</code> every 5 seconds via AJAX</li>
+  <li>Once the payment is detected on-chain, the invoice is marked paid in WHMCS</li>
+</ol>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="what-changed">What Changed in v2.0.0</h2>
+<p>This is a ground-up rewrite of the <a href="https://github.com/monero-integrations/monerowhmcs">original monero-integrations/monerowhmcs</a> (last updated August 2022).</p>
+
+<table>
+<tr><th>Area</th><th>v1.x (original)</th><th>v2.0.0 (this fork)</th></tr>
+<tr><td>WHMCS compatibility</td><td>v7.2 only</td><td>v8.9.0+, backward compatible to v7.2</td></tr>
+<tr><td>PHP compatibility</td><td>PHP 5.6&ndash;7.4</td><td>PHP 8.0&ndash;8.4</td></tr>
+<tr><td>Gateway metadata</td><td>Legacy <code>_config</code> format</td><td><code>_MetaData()</code> + <code>APIVersion 1.1</code> (WHMCS 8+ standard)</td></tr>
+<tr><td>Database access</td><td>Raw <code>mysql_*</code> queries</td><td>WHMCS <code>Capsule</code> (Laravel Eloquent ORM)</td></tr>
+<tr><td>String formatting</td><td><code>money_format()</code> (removed in PHP 8)</td><td><code>number_format()</code></td></tr>
+<tr><td>Input sanitization</td><td><code>FILTER_SANITIZE_STRING</code> (deprecated PHP 8.1)</td><td><code>FILTER_SANITIZE_FULL_SPECIAL_CHARS</code> + null coalescing</td></tr>
+<tr><td>Wallet auth</td><td>HTTP Basic Auth</td><td>Digest auth (<code>CURLAUTH_DIGEST</code>)</td></tr>
+<tr><td>Price feed</td><td>CryptoCompare only</td><td>CryptoCompare primary + CoinGecko fallback</td></tr>
+<tr><td>Confirmation logic</td><td>Hardcoded &mdash; accepted mempool immediately</td><td>Configurable <code>confirmations</code> setting (0 = mempool, N = wait for N blocks)</td></tr>
+<tr><td>CSRF protection</td><td>None</td><td>WHMCS <code>generate_token()</code> / <code>check_token()</code></td></tr>
+<tr><td>Constructor</td><td>Ignored passed parameters</td><td>Uses passed URL/credentials if provided, falls back to gateway config</td></tr>
+<tr><td>Ring size</td><td>Not set</td><td>Configurable <code>ring_size</code> parameter (default 16)</td></tr>
+<tr><td>Error handling</td><td>Silent <code>@</code> suppression</td><td>Try/catch with <code>error_log()</code> and <code>RuntimeException</code></td></tr>
+<tr><td>Bulk payments fallback</td><td>Not present</td><td><code>get_bulk_payments()</code> for older wallets</td></tr>
+<tr><td>Duplicate detection</td><td>Not present</td><td>Checks <code>tblaccounts.transid</code> before recording</td></tr>
+</table>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="requirements">Requirements</h2>
+
+<h4>WHMCS</h4>
+<ul>
+  <li>WHMCS v8.9.0 or later (tested through 8.12)</li>
+  <li>Backward compatible to WHMCS v7.2 with minor limitations</li>
+</ul>
+
+<h4>PHP</h4>
+<ul>
+  <li>PHP 8.0, 8.1, 8.2, 8.3, or 8.4</li>
+  <li>Required extensions: <code>curl</code>, <code>json</code>, <code>openssl</code>, <code>pdo_mysql</code></li>
+</ul>
+
+<h4>Monero Wallet</h4>
+<ul>
+  <li>A running <code>monero-wallet-rpc</code> instance connected to a fully synced <code>monerod</code></li>
+  <li>The wallet must contain funds if you use the auto-sweep addon</li>
+</ul>
+
+<h4>Network</h4>
+<ul>
+  <li>WHMCS server must reach <code>monero-wallet-rpc</code> over HTTP</li>
+  <li>Outbound HTTPS to <code>min-api.cryptocompare.com</code> and <code>api.coingecko.com</code> for price feeds</li>
+</ul>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="architecture">Architecture Overview</h2>
+
+<pre><code>                        ┌─────────────────────────┐
+                        │       WHMCS Server       │
+                        │                          │
+Customer ──POST──────►  │  monero_link()           │  Generates payment form
+  │                     │    ↓                     │
+  │    ┌────────────────│  createinvoice.php       │  Shows XMR address,
+  │    │  AJAX poll     │    ↓                     │  QR code, copy buttons
+  │    │  every 5s      │    ├─ monero_payment_id()│  Random 8-byte hex
+  │    │                │    └─ make_integrated_   │  wallet-rpc call
+  │    │                │       address()          │
+  │    │                │                          │
+  │    │                │  verify.php              │  Polled by AJAX
+  │    │                │    ├─ get_transfers()    │  Mempool (if conf=0)
+  │    │                │    ├─ get_payments()     │  Confirmed payments
+  │    │                │    └─ get_bulk_payments()│  Older wallet fallback
+  │    │                │                          │
+  │    │                │  handle_whmcs()          │  Validates + records
+  │    │                │    ├─ Duplicate check    │  tblaccounts.transid
+  │    │                │    ├─ Confirmation check │  Block depth ≥ required
+  │    │                │    ├─ Amount check       │  2% tolerance
+  │    │                │    └─ addInvoicePayment()│  Marks invoice paid
+  │    │                │                          │
+  └────┼────────────────│  library.php             │  JSON-RPC 2.0 client
+       │                │    └─ curl → wallet-rpc  │  Digest auth
+       │                └─────────────────────────┘
+       ▼
+  ┌──────────────┐      ┌─────────────────────────┐
+  │  monero-wallet│◄────│  Price Feed (outbound)   │
+  │  -rpc         │     │  CryptoCompare primary   │
+  └──────────────┘     │  CoinGecko fallback      │
+                       └─────────────────────────┘</code></pre>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="file-manifest">File Manifest</h2>
+
+<pre><code>modules/
+├── gateways/
+│   ├── monero.php                          # Gateway module entry point
+│   └── monero/
+│       ├── whmcs.json                      # Module metadata
+│       ├── library.php                     # Monero_rpc — JSON-RPC 2.0 client (240 lines)
+│       ├── createinvoice.php               # Payment page generator (173 lines)
+│       ├── verify.php                      # Payment verification endpoint (211 lines)
+│       ├── style.css                       # Responsive payment page CSS (238 lines)
+│       ├── spin.js                         # Loading spinner
+│       ├── monerologo.png                  # Monero logo
+│       ├── background.png                  # Header background
+│       ├── clippy.png                      # Copy-to-clipboard icon
+│       └── loading.gif                     # Loading spinner graphic
+└── addons/
+    └── moneroenable/
+        ├── whmcs.json                      # Addon metadata
+        ├── moneroenable.php                # Addon config
+        ├── hooks.php                       # Fraud skip + auto withdrawal (42 lines)
+        ├── lang/
+        │   └── english.php                 # Language strings
+        └── logo.png                        # Addon logo</code></pre>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="installation">Installation</h2>
+
+<h3>Step 1: Set up monero-wallet-rpc</h3>
+<pre><code># Start monerod (pruned recommended for hosting use)
+monerod --prune-blockchain --rpc-bind-ip 127.0.0.1 --rpc-bind-port 18081 --confirm-external-bind
+
+# Wait for sync, then start wallet-rpc
+monero-wallet-rpc \
+  --wallet-dir /var/lib/monero/wallets \
+  --rpc-bind-port 18083 \
+  --rpc-login whmcs:yourStrongPassword \
+  --daemon-address 127.0.0.1:18081 \
+  --trusted-daemon</code></pre>
+
+<h3>Step 2: Copy files to WHMCS</h3>
+<pre><code>cp -r modules/gateways/monero.php   /path/to/whmcs/modules/gateways/
+cp -r modules/gateways/monero/      /path/to/whmcs/modules/gateways/monero/
+cp -r modules/addons/moneroenable/  /path/to/whmcs/modules/addons/</code></pre>
+
+<h3>Step 3: Activate in WHMCS Admin</h3>
+<ol>
+  <li>Log in to WHMCS Admin Panel</li>
+  <li>Navigate to <strong>Setup &rarr; Payments &rarr; Payment Gateways</strong></li>
+  <li>Click the <strong>All Payment Gateways</strong> tab</li>
+  <li>Find <strong>Monero (XMR)</strong> and click to activate</li>
+  <li>Fill in the configuration (see <a href="#configuration">Configuration</a>)</li>
+</ol>
+
+<h3>Step 4: (Optional) Activate Monero Enabler Addon</h3>
+<ol>
+  <li>Go to <strong>Setup &rarr; Addon Modules</strong></li>
+  <li>Find <strong>Monero Enabler</strong> and click <strong>Activate</strong></li>
+  <li>Click <strong>Configure</strong>:
+    <ul>
+      <li>Set <strong>Enable Checking</strong> to <strong>On</strong></li>
+      <li>Select the Monero gateway from <strong>Disable on Method</strong> dropdown</li>
+    </ul>
+  </li>
+</ol>
+
+<h3>Step 5: Test</h3>
+<ol>
+  <li>Create a test invoice in WHMCS</li>
+  <li>Select Monero as the payment method</li>
+  <li>Click <strong>Pay Now</strong> &mdash; you should see the Monero payment page</li>
+  <li>Send a test payment from your Monero wallet to the displayed address</li>
+  <li>The page should detect the payment within ~15 seconds</li>
+</ol>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="configuration">Configuration</h2>
+<p>All settings are managed at <strong>Setup &rarr; Payments &rarr; Payment Gateways &rarr; Monero (XMR)</strong>.</p>
+
+<table>
+<tr><th>Field</th><th>Type</th><th>Default</th><th>Description</th></tr>
+<tr><td><code>address</code></td><td>text</td><td>&mdash;</td><td>Your primary Monero address. Used by the auto-sweep addon.</td></tr>
+<tr><td><code>secretkey</code></td><td>text</td><td>&mdash;</td><td>Random secret for callback hash verification. <strong>Generate a long random value.</strong></td></tr>
+<tr><td><code>daemon_host</code></td><td>text</td><td><code>127.0.0.1</code></td><td>Hostname/IP of your <code>monero-wallet-rpc</code>.</td></tr>
+<tr><td><code>daemon_port</code></td><td>text</td><td><code>18083</code></td><td>TCP port of your <code>monero-wallet-rpc</code>.</td></tr>
+<tr><td><code>daemon_user</code></td><td>text</td><td>&mdash;</td><td>Username for digest auth. Leave blank if no <code>--rpc-login</code>.</td></tr>
+<tr><td><code>daemon_pass</code></td><td>password</td><td>&mdash;</td><td>Password for digest auth.</td></tr>
+<tr><td><code>discount_percentage</code></td><td>text</td><td><code>0</code></td><td>0&ndash;100% discount for Monero payments.</td></tr>
+<tr><td><code>confirmations</code></td><td>text</td><td><code>10</code></td><td>Block confirmations before accepting (0 = mempool, 10 = ~20 min).</td></tr>
+</table>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="payment-flow">Payment Flow &mdash; Step by Step</h2>
+
+<h3>1. Checkout &mdash; <code>monero_link($params)</code></h3>
+<p>WHMCS calls <code>monero_link()</code> with invoice parameters:</p>
+<ul>
+  <li>Reads gateway configuration via <code>getGatewayVariables("monero")</code></li>
+  <li>Applies the configured discount percentage</li>
+  <li>Converts fiat total to XMR via <code>monero_changeto()</code> (live price feed)</li>
+  <li>Renders an HTML <code>&lt;form&gt;</code> POSTing to <code>createinvoice.php</code></li>
+  <li>Includes: <code>invoice_id</code>, <code>amount_xmr</code>, <code>amount</code>, <code>currency</code>, <code>client_id</code>, CSRF <code>_token</code></li>
+  <li>Displays exchange rate below the Pay Now button</li>
+</ul>
+
+<h3>2. Invoice Page &mdash; <code>createinvoice.php</code></h3>
+<ol>
+  <li><strong>Sanitization:</strong> All POST inputs filtered through <code>FILTER_SANITIZE_FULL_SPECIAL_CHARS</code></li>
+  <li><strong>CSRF check:</strong> Validates against WHMCS <code>check_token()</code></li>
+  <li><strong>Payment ID:</strong> Generates 8-byte cryptographically random hex string, stored in cookie (45-min TTL)</li>
+  <li><strong>Integrated address:</strong> Calls <code>make_integrated_address</code> via wallet-rpc. Returns 106-char address with embedded payment ID</li>
+  <li><strong>Hash:</strong> <code>md5(invoice_id + payment_id + amount_xmr + secretKey)</code> &mdash; verified on each AJAX poll</li>
+  <li><strong>Page:</strong> Renders payment page with XMR amount, address, QR code, copy buttons, spinner</li>
+  <li><strong>AJAX loop:</strong> Polls <code>verify.php</code> every 5 seconds. Redirects to paid invoice on success</li>
+</ol>
+
+<h3>3. Payment Verification &mdash; <code>verify.php</code></h3>
+<p>Three-tier check performed on each AJAX poll:</p>
+
+<table>
+<tr><th>Tier</th><th>Method</th><th>Condition</th></tr>
+<tr><td><strong>Tier 1 &mdash; Mempool</strong></td><td><code>get_transfers('pool', true)</code></td><td>Only if <code>confirmations = 0</code></td></tr>
+<tr><td><strong>Tier 2 &mdash; Confirmed</strong></td><td><code>get_payments(payment_id)</code></td><td>Always checked</td></tr>
+<tr><td><strong>Tier 3 &mdash; Bulk (fallback)</strong></td><td><code>get_bulk_payments(payment_id, 0)</code></td><td>For older wallet-rpc versions</td></tr>
+</table>
+
+<h3>4. Payment Recording &mdash; <code>handle_whmcs()</code></h3>
+<p>For each matched transaction, checks in order:</p>
+<ol>
+  <li><strong>Payment ID match</strong> &mdash; <code>tx_payment_id === payment_id</code></li>
+  <li><strong>Confirmation depth</strong> &mdash; <code>current_height - tx_block_height + 1 &ge; required_confirmations</code></li>
+  <li><strong>Duplicate check</strong> &mdash; <code>tblaccounts.transid</code> already exists?</li>
+  <li><strong>Amount validation</strong> &mdash; received &ge; 98% of expected (2% tolerance)</li>
+  <li><strong>Recording</strong> &mdash; <code>checkCbTransID()</code> &rarr; <code>addInvoicePayment()</code> &rarr; <code>logTransaction()</code></li>
+</ol>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="api-library">API Reference &mdash; library.php</h2>
+
+<p>The <code>Monero_rpc</code> class is a JSON-RPC 2.0 client for the Monero wallet-rpc daemon.</p>
+
+<h3>Constructor</h3>
+<pre><code>new Monero_rpc($pUrl, $pUser = null, $pPass = null)</code></pre>
+
+<table>
+<tr><th>Parameter</th><th>Type</th><th>Description</th></tr>
+<tr><td><code>$pUrl</code></td><td><code>string</code></td><td>Full URL or <code>host:port</code>. If a valid URL, used directly. Otherwise gateway config is used.</td></tr>
+<tr><td><code>$pUser</code></td><td><code>string|null</code></td><td>Wallet-rpc username. Falls back to config if null.</td></tr>
+<tr><td><code>$pPass</code></td><td><code>string|null</code></td><td>Wallet-rpc password.</td></tr>
+</table>
+
+<h3>Core Method</h3>
+<pre><code>$rpc->request($method, $params)</code></pre>
+<p>Sends a JSON-RPC 2.0 request via cURL. Auto-increments <code>id</code>. Validates response <code>id</code> matches. Throws <code>RuntimeException</code> on JSON decode errors, HTTP errors, and RPC errors.</p>
+
+<h3>Wallet Methods</h3>
+<table>
+<tr><th>Method</th><th>RPC Call</th></tr>
+<tr><td><code>$rpc->getbalance()</code></td><td>get_balance</td></tr>
+<tr><td><code>$rpc->getheight()</code></td><td>get_height</td></tr>
+<tr><td><code>$rpc->address()</code></td><td>get_address</td></tr>
+<tr><td><code>$rpc->make_integrated_address($payment_id)</code></td><td>make_integrated_address</td></tr>
+<tr><td><code>$rpc->split_integrated_address($addr)</code></td><td>split_integrated_address</td></tr>
+<tr><td><code>$rpc->get_transfers('in'|'pool', true)</code></td><td>get_transfers</td></tr>
+<tr><td><code>$rpc->get_payments($payment_id)</code></td><td>get_payments</td></tr>
+<tr><td><code>$rpc->get_bulk_payments($payment_id, $min_height)</code></td><td>get_bulk_payments</td></tr>
+<tr><td><code>$rpc->transfer($amount_xmr, $address, $ring_size=16)</code></td><td>transfer</td></tr>
+<tr><td><code>$rpc->sweep_all($address, $params)</code></td><td>sweep_all</td></tr>
+<tr><td><code>$rpc->store()</code></td><td>store</td></tr>
+<tr><td><code>$rpc->_run($method, $params)</code></td><td>Any JSON-RPC method</td></tr>
+</table>
+
+<h3>Authentication</h3>
+<p>Uses <strong>HTTP Digest authentication</strong> (<code>CURLAUTH_DIGEST</code>). If username and password are available, cURL sends digest credentials. Matches <code>monero-wallet-rpc --rpc-login</code>.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="api-monero">API Reference &mdash; monero.php</h2>
+
+<h3>monero_MetaData()</h3>
+<p>Returns WHMCS v8+ gateway metadata with <code>APIVersion 1.1</code>.</p>
+
+<h3>monero_config()</h3>
+<p>Returns the admin configuration form with 8 fields.</p>
+
+<h3>monero_link($params)</h3>
+<p>Renders the "Pay Now" HTML form with discount, price conversion, and CSRF token.</p>
+
+<h3>monero_changeto($amount, $currency)</h3>
+<p>Converts fiat to XMR at live rate. Returns 0 if price feed unavailable. Rounds to 12 decimal places.</p>
+
+<h3>xmr_to_fiat($amount_atomic, $currency)</h3>
+<p>Converts XMR atomic units (piconero, 1 XMR = 10&sup1;&sup2; atomic) to fiat for WHMCS accounting.</p>
+
+<h3>monero_retrieve_price($currency)</h3>
+<p>Returns XMR/fiat rate. Batches all 10 currencies in one API call, caching the result.</p>
+
+<h3>monero_fetch_url($url)</h3>
+<p>HTTP GET wrapper. cURL first (10s connect, 20s read), falls back to <code>file_get_contents()</code>.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="api-verify">API Reference &mdash; verify.php</h2>
+
+<h3>Return Values</h3>
+<table>
+<tr><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>"Error: No payment ID."</code></td><td>POST missing payment_id</td></tr>
+<tr><td><code>"Hash Verification Failure"</code></td><td>Tampered hash</td></tr>
+<tr><td><code>"Waiting for your payment..."</code></td><td>No matching payment yet</td></tr>
+<tr><td><code>"Error: Amount X.XXX XMR too small..."</code></td><td>Under 98% threshold</td></tr>
+<tr><td><code>"Payment has been received."</code></td><td>Verified and recorded</td></tr>
+<tr><td><code>"Error processing payment..."</code></td><td>WHMCS integration error (logged)</td></tr>
+</table>
+
+<h3>get_current_height($monero_daemon)</h3>
+<p>Calls wallet-rpc <code>get_height</code>. Returns 0 on failure.</p>
+
+<h3>get_confirmations($tx_block_height, $current_height)</h3>
+<p>Calculates: <code>current_height - tx_block_height + 1</code>. Returns 0 if either &le; 0.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="api-invoice">API Reference &mdash; createinvoice.php</h2>
+
+<h3>monero_payment_id()</h3>
+<p>Generates or retrieves payment ID:</p>
+<ol>
+  <li>If cookie <code>payment_id</code> exists &rarr; return it</li>
+  <li>Otherwise &rarr; <code>bin2hex(openssl_random_pseudo_bytes(8))</code>, set cookie (2700s TTL)</li>
+</ol>
+<p>Cookie ensures same payment ID on refresh/navigation back.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="monero-enabler">Monero Enabler Addon</h2>
+
+<h3>Hook 1: Fraud Check Skip</h3>
+<pre><code>add_hook("RunFraudCheck", 1, "moneroEnable");</code></pre>
+<p>Skips fraud checking for Monero orders. Monero payments are irreversible (no chargebacks) &mdash; fraud checks are designed for credit cards and cause false positives.</p>
+
+<h3>Hook 2: Auto Withdrawal</h3>
+<pre><code>add_hook('AfterCronJob', 9, 'monero_auto_withdrawal');</code></pre>
+<p>After WHMCS daily cron, calls <code>sweep_all()</code> to send all wallet funds to the merchant's configured address. Hot wallet holds zero balance between runs.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="security-model">Security Model</h2>
+
+<table>
+<tr><th>Layer</th><th>Mechanism</th></tr>
+<tr><td><strong>CSRF protection</strong></td><td>WHMCS <code>generate_token('payment')</code> / <code>check_token()</code></td></tr>
+<tr><td><strong>Callback auth</strong></td><td><code>md5(invoice_id + payment_id + amount_xmr + secretKey)</code> verified each AJAX poll</td></tr>
+<tr><td><strong>Payment ID binding</strong></td><td>Unique payment_id per invoice, embedded in integrated address</td></tr>
+<tr><td><strong>Input sanitization</strong></td><td><code>FILTER_SANITIZE_FULL_SPECIAL_CHARS</code> + type casts</td></tr>
+<tr><td><strong>Database queries</strong></td><td>WHMCS <code>Capsule</code> (Laravel ORM) &mdash; parameterized</td></tr>
+<tr><td><strong>Wallet auth</strong></td><td>Digest auth (<code>CURLAUTH_DIGEST</code>)</td></tr>
+<tr><td><strong>Replay prevention</strong></td><td><code>checkCbTransID()</code> + <code>tblaccounts.transid</code> duplicate check</td></tr>
+</table>
+
+<h3>Recommendations</h3>
+<ol>
+  <li>Use a dedicated hot wallet &mdash; not your cold storage</li>
+  <li>Set a strong <code>secretkey</code> (32+ random characters)</li>
+  <li>Set <code>confirmations</code> to 10 for production</li>
+  <li>Run wallet-rpc with <code>--rpc-login</code></li>
+  <li>Firewall wallet-rpc &mdash; only allow WHMCS server IP</li>
+  <li>Monitor <strong>Utilities &rarr; Logs &rarr; Gateway Log</strong></li>
+</ol>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="confirmation-logic">Confirmation Logic</h2>
+
+<table>
+<tr><th>confirmations</th><th>Time</th><th>Risk</th></tr>
+<tr><td>0</td><td>~2 sec (mempool)</td><td>Double-spend possible</td></tr>
+<tr><td>1</td><td>~2 min</td><td>Low risk</td></tr>
+<tr><td>10</td><td>~20 min</td><td>Recommended production</td></tr>
+<tr><td>60</td><td>~2 hours</td><td>Maximum security</td></tr>
+</table>
+
+<p>When <code>confirmations > 0</code>:</p>
+<pre><code>  if confirmations = 0:
+      → Accept mempool transactions immediately
+  if confirmations = N (e.g., 10):
+      → Skip mempool entirely
+      → For each on-chain payment: depth = current_height - tx_block_height + 1
+      → Accept only if depth ≥ N
+      → Unconfirmed payments silently skipped, retried next poll</code></pre>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="price-feed">Price Feed</h2>
+<p>Two-tier price feed with automatic fallback:</p>
+
+<table>
+<tr><th></th><th>Primary</th><th>Fallback</th></tr>
+<tr><td><strong>API</strong></td><td>CryptoCompare</td><td>CoinGecko</td></tr>
+<tr><td><strong>URL</strong></td><td><code>min-api.cryptocompare.com/data/price?fsym=XMR&tsyms=...</code></td><td><code>api.coingecko.com/api/v3/simple/price?ids=monero&vs_currencies=...</code></td></tr>
+<tr><td><strong>Rate limit</strong></td><td>Free tier (no key)</td><td>Free tier (no key)</td></tr>
+</table>
+
+<p><strong>Fallback trigger:</strong> If <code>monero_fetch_url($primary)</code> returns <code>false</code>, CoinGecko is tried. If both fail, <code>monero_changeto()</code> returns 0 &mdash; the payment form shows <code>0 XMR</code>, alerting the merchant.</p>
+
+<h3>Supported Fiat Currencies</h3>
+<p><code>BTC, USD, EUR, CAD, INR, GBP, BRL, AUD, JPY, CNY</code></p>
+<p>To add more, modify the <code>$currencies</code> parameter in <code>monero_retrieve_price_list()</code>.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="troubleshooting">Troubleshooting</h2>
+
+<h3>"Module not activated" on payment page</h3>
+<p>Gateway not enabled. Go to <strong>Setup &rarr; Payments &rarr; Payment Gateways</strong>, find Monero (XMR), activate it.</p>
+
+<h3>Shows "0 XMR"</h3>
+<p>Price feed failure. Check outbound HTTPS from WHMCS to <code>min-api.cryptocompare.com</code> and <code>api.coingecko.com</code>. Verify cURL extension: <code>php -m | grep curl</code>.</p>
+
+<h3>Payment not detected (stuck on "Waiting...")</h3>
+<ul>
+  <li>Wallet-rpc reachable? <code>curl -s http://127.0.0.1:18083/json_rpc -d '{"jsonrpc":"2.0","id":"0","method":"get_height"}'</code></li>
+  <li>Payment ID matches integrated address?</li>
+  <li>Confirmations &ge; required? (If 10, wait ~20 min)</li>
+  <li>Amount &ge; 98% of expected?</li>
+  <li>Wallet fully synced?</li>
+</ul>
+
+<h3>Wallet-rpc connection errors</h3>
+<ul>
+  <li>Verify <code>monero-wallet-rpc</code> is running: <code>ps aux | grep monero-wallet-rpc</code></li>
+  <li>Port matches gateway config?</li>
+  <li>Remote wallet-rpc: <code>--rpc-bind-ip</code> must not be <code>127.0.0.1</code></li>
+</ul>
+
+<h3>"JSON decode error"</h3>
+<ul>
+  <li>Wallet-rpc not fully synced (returns HTML status page)</li>
+  <li>Port in use by <code>monerod</code> instead of <code>monero-wallet-rpc</code></li>
+</ul>
+
+<h3>"Hash Verification Failure"</h3>
+<p><code>secretkey</code> changed after invoice was generated. Regenerate the invoice.</p>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="upgrading">Upgrading from v1.x</h2>
+<ol>
+  <li><strong>Back up</strong> your existing gateway configuration</li>
+  <li><strong>Replace all files</strong> with this version</li>
+  <li><strong>Re-enter configuration</strong> (schema changed: added <code>confirmations</code>, <code>password</code> type)</li>
+  <li><strong>Test in staging</strong> first</li>
+</ol>
+
+<h3>Breaking Changes</h3>
+<ul>
+  <li><code>FILTER_SANITIZE_STRING</code> replaced &mdash; requires PHP 8.1+ for <code>FILTER_SANITIZE_FULL_SPECIAL_CHARS</code></li>
+  <li>Digest auth replaces Basic auth &mdash; remove reverse proxy auth if present</li>
+  <li>Confirmation logic now configurable &mdash; previously always accepted mempool. Set desired <code>confirmations</code> value after upgrade.</li>
+</ul>
+
+<!-- ────────────────────────────────────────────────────────────────────── -->
+
+<h2 id="license">License</h2>
+<p>MIT License. Original code &copy; 2017 Monero Integrations (Kacper Rowinski, Serhack, cryptochangements). v2.0.0 modifications &copy; 2026 Anton Maurer.</p>
+
+<p class="meta" style="margin-top:3rem">
+  <a href="https://bounties.monero.social/posts/158" target="_blank">Bounty #158</a> &middot;
+  <a href="https://github.com/MaurerAnton/monerowhmcs" target="_blank">GitHub</a>
+</p>
+
+</main>
+</body>
+</html>

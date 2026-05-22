@@ -26,16 +26,40 @@ $hash       = $post['hash'] ?? '';
 $currency   = $post['currency'] ?? 'USD';
 
 $secretKey = $GATEWAY['secretkey'] ?? '';
+$requiredConfirmations = (int) ($GATEWAY['confirmations'] ?? 10);
 $monero_daemon = new Monero_rpc($link);
+
+/**
+ * Get the current blockchain height from wallet-rpc.
+ */
+function get_current_height($monero_daemon) {
+    try {
+        $info = $monero_daemon->_run('get_height');
+        return (int) ($info['height'] ?? 0);
+    } catch (Exception $e) {
+        error_log("Monero WHMCS get_height error: " . $e->getMessage());
+        return 0;
+    }
+}
+
+/**
+ * Calculate confirmations for a transaction.
+ */
+function get_confirmations($tx_block_height, $current_height) {
+    if ($tx_block_height <= 0 || $current_height <= 0) {
+        return 0;
+    }
+    return $current_height - $tx_block_height + 1;
+}
 
 /**
  * Verify and process a Monero payment.
  */
 function verify_payment(
     $monero_daemon, $payment_id, $amount, $amount_xmr, $invoice_id,
-    $gatewaymodule, $hash, $secretKey, $currency
+    $gatewaymodule, $hash, $secretKey, $currency, $requiredConfirmations
 ) {
-    $check_mempool = true;
+    $current_height = get_current_height($monero_daemon);
 
     // Validate invoice
     $invoice_id = checkCbInvoiceID($invoice_id, $gatewaymodule);
@@ -51,8 +75,8 @@ function verify_payment(
 
     $message = "Waiting for your payment...";
 
-    // Check mempool (unconfirmed transactions)
-    if ($check_mempool) {
+    // Check mempool (unconfirmed transactions) — only if confirmations=0
+    if ($requiredConfirmations <= 0) {
         try {
             $pool_txs = $monero_daemon->get_transfers('pool', true);
             foreach ($pool_txs['pool'] ?? [] as $tx) {
@@ -61,7 +85,8 @@ function verify_payment(
                     $tx['amount'] ?? 0,
                     $tx['txid'] ?? '',
                     $tx['payment_id'] ?? '',
-                    $payment_id, $currency, $gatewaymodule
+                    $payment_id, $currency, $gatewaymodule,
+                    $requiredConfirmations, 0, $current_height
                 );
                 if ($result === 'completed') return "Payment has been received.";
             }
@@ -74,12 +99,14 @@ function verify_payment(
     try {
         $payments = $monero_daemon->get_payments($payment_id);
         foreach ($payments['payments'] ?? [] as $tx) {
+            $tx_height = (int) ($tx['block_height'] ?? 0);
             $result = handle_whmcs(
                 $invoice_id, $amount_xmr,
                 $tx['amount'] ?? 0,
                 $tx['tx_hash'] ?? '',
                 $tx['payment_id'] ?? '',
-                $payment_id, $currency, $gatewaymodule
+                $payment_id, $currency, $gatewaymodule,
+                $requiredConfirmations, $tx_height, $current_height
             );
             if ($result === 'completed') return "Payment has been received.";
         }
@@ -91,12 +118,14 @@ function verify_payment(
     try {
         $bulk = $monero_daemon->get_bulk_payments($payment_id, 0);
         foreach ($bulk['payments'] ?? [] as $tx) {
+            $tx_height = (int) ($tx['block_height'] ?? 0);
             $result = handle_whmcs(
                 $invoice_id, $amount_xmr,
                 $tx['amount'] ?? 0,
                 $tx['tx_hash'] ?? '',
                 $tx['payment_id'] ?? '',
-                $payment_id, $currency, $gatewaymodule
+                $payment_id, $currency, $gatewaymodule,
+                $requiredConfirmations, $tx_height, $current_height
             );
             if ($result === 'completed') return "Payment has been received.";
         }
@@ -108,15 +137,23 @@ function verify_payment(
 }
 
 /**
- * Handle a WHMCS payment: check existence, validate amount, add invoice payment.
+ * Handle a WHMCS payment: check confirmations, existence, validate amount, add invoice payment.
  */
-function handle_whmcs($invoice_id, $expected_xmr, $txn_amt, $txn_txid, $txn_payment_id, $payment_id, $currency, $gatewaymodule)
+function handle_whmcs($invoice_id, $expected_xmr, $txn_amt, $txn_txid, $txn_payment_id, $payment_id, $currency, $gatewaymodule, $requiredConfirmations, $tx_block_height, $current_height)
 {
     $expected_atomic = (int)($expected_xmr * 1000000000000);
 
     // Check that payment IDs match
     if ($txn_payment_id !== $payment_id) {
         return 'skipped';
+    }
+
+    // If confirmations required, verify block depth
+    if ($requiredConfirmations > 0) {
+        $confirms = get_confirmations($tx_block_height, $current_height);
+        if ($confirms < $requiredConfirmations) {
+            return 'skipped';
+        }
     }
 
     // Check if this transaction already exists in WHMCS
@@ -171,4 +208,4 @@ function handle_whmcs($invoice_id, $expected_xmr, $txn_amt, $txn_txid, $txn_paym
     }
 }
 
-echo verify_payment($monero_daemon, $payment_id, $amount, $amount_xmr, $invoice_id, $gatewaymodule, $hash, $secretKey, $currency);
+echo verify_payment($monero_daemon, $payment_id, $amount, $amount_xmr, $invoice_id, $gatewaymodule, $hash, $secretKey, $currency, $requiredConfirmations);

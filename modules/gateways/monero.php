@@ -199,6 +199,7 @@ function monero_link($params)
     $amount_xmr = monero_changeto($amount, $currency);
 
     $form  = '<form action="' . $systemurl . 'modules/gateways/monero/createinvoice.php" method="POST">';
+    $form .= '<input type="hidden" name="_token" value="' . generate_token('payment') . '" />';
     $form .= '<input type="hidden" name="invoice_id" value="' . $invoiceid . '" />';
     $form .= '<input type="hidden" name="systemURL" value="' . $systemurl . '" />';
     $form .= '<input type="hidden" name="amount_xmr" value="' . $amount_xmr . '" />';
